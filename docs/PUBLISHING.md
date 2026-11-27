@@ -55,19 +55,13 @@ needs a demo workspace:
    contains `_bmad-output` (public fixture data) and `.zcode/skills/bmad-build`. Add that
    folder as an Orca workspace once (Add workspace → folder), focus it.
 2. Minimize the Orca window (captures refuse to click/draw over a visible window).
-3. Sidebar:
-   ```sh
-   orca plugin shot local.bmad-tickets-viewer --panel bmad-tickets --scenario loaded --width 1280 --out docs/screenshots/sidebar.png
-   ```
-   (renders the panel from the check scenario's stand-in host — real panel/storage never
-   see it)
-4. Board:
+3. Board:
    ```sh
    orca plugin shot local.bmad-tickets-viewer --editor "F:/_projects/bmad-tickets-viewer-demo/_bmad-output/initiative-checkout/tickets.toml" --width 1600 --height 900 --out docs/screenshots/board.png
    ```
    (the worker matches the open `tickets.toml` against the focused demo workspace and
    renders the board with fixture data)
-5. Requirements: PNG/JPEG/WEBP, static, screenshots ≥1280×800 (≤6, ≤1536 KB), cover
+4. Requirements: PNG/JPEG/WEBP, static, screenshots ≥1280×800 (≤6, ≤1536 KB), cover
    ≥800×500, icon ≥128×128 ≤256 KB; `alt` is required for each catalog image.
 
 ## B. New version

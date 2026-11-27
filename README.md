@@ -21,11 +21,6 @@ Requires the Orca **desktop** app (≥ 1.4.248).
 > Installing from the community catalog asks for access approval once per capability level:
 > read workspace, open files/tabs, launch agents, own storage and settings.
 
-## Screenshots
-
-Screenshots are captured against the public demo fixture (no real workspaces) — see
-[docs/PUBLISHING.md](docs/PUBLISHING.md) for the exact commands.
-
 ## What it reads
 
 The worker scans the workspace's `_bmad-output/` folder (configurable via the **BMAD output
