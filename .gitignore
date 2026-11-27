@@ -1,0 +1,8 @@
+node_modules/
+.orca/
+dist/
+.reference/
+/.zcode/
+test-disabled/
+*.log
+.DS_Store

@@ -1,0 +1,413 @@
+/* BMAD Board — the editor-tab kanban. Styling rides Orca's theme tokens; the frame shell
+   updates --orca-* in place on theme switches. State tones have no theme token for
+   success/warning, so those two use fixed, translucent palettes that read on both schemes. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--orca-background);
+  color: var(--orca-foreground);
+  font-family: var(--orca-font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.hint {
+  margin: auto;
+  max-width: 420px;
+  text-align: center;
+  color: var(--orca-muted-foreground);
+}
+
+.hint h2 {
+  color: var(--orca-foreground);
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.loading {
+  margin: auto;
+  color: var(--orca-muted-foreground);
+}
+
+/* ---- header + toolbar ---- */
+
+.head {
+  padding: 10px 14px 0;
+  border-bottom: 1px solid var(--orca-border);
+  flex: 0 0 auto;
+}
+
+.head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.head h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress {
+  width: 180px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--orca-muted);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--orca-primary);
+}
+
+.counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--orca-border);
+  color: var(--orca-muted-foreground);
+  white-space: nowrap;
+}
+
+.chip.state-in-progress {
+  color: var(--orca-primary);
+  border-color: var(--orca-primary);
+}
+
+.chip.state-done {
+  color: var(--tone-success);
+  border-color: var(--tone-success);
+}
+
+.chip.state-review {
+  color: var(--tone-warning);
+  border-color: var(--tone-warning);
+}
+
+.problems {
+  margin: 6px 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--tone-warning);
+  border-radius: 6px;
+  color: var(--tone-warning);
+  font-size: 12px;
+}
+
+.problems summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.problems li {
+  margin: 2px 0 2px 16px;
+  color: var(--orca-muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.toolbar select,
+.toolbar input[type='search'] {
+  background: var(--orca-input);
+  color: var(--orca-foreground);
+  border: 1px solid var(--orca-border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.toolbar select option {
+  background: var(--orca-card);
+  color: var(--orca-foreground);
+}
+
+.toolbar input[type='search'] {
+  width: 200px;
+}
+
+.toolbar label.hide {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--orca-muted-foreground);
+  font-size: 12px;
+  user-select: none;
+}
+
+/* ---- board ---- */
+
+.board {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  align-items: stretch;
+}
+
+.col {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--orca-muted);
+  border-radius: 8px;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.col > h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 2px;
+  color: var(--orca-muted-foreground);
+  text-transform: none;
+  position: sticky;
+  top: -8px;
+  margin: -2px -4px 4px;
+  padding: 8px 4px 4px;
+  background: var(--orca-muted);
+}
+
+.col > h2 .n {
+  font-weight: 400;
+}
+
+.card {
+  position: relative;
+  background: var(--orca-card);
+  border: 1px solid var(--orca-border);
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.card.blocked {
+  border-color: var(--orca-destructive);
+}
+
+.card.dropped {
+  opacity: 0.55;
+}
+
+.card.flash {
+  outline: 2px solid var(--orca-primary);
+  outline-offset: 2px;
+}
+
+.card .title {
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.card .title .ref {
+  color: var(--orca-muted-foreground);
+  font-weight: 400;
+  font-family: var(--orca-font-mono);
+  font-size: 11px;
+}
+
+.badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.badge {
+  font-size: 10.5px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--orca-border);
+  color: var(--orca-muted-foreground);
+  white-space: nowrap;
+}
+
+.badge.state-in-progress {
+  color: var(--orca-primary);
+  border-color: var(--orca-primary);
+}
+
+.badge.state-review {
+  color: var(--tone-warning);
+  border-color: var(--tone-warning);
+}
+
+.badge.state-done {
+  color: var(--tone-success);
+  border-color: var(--tone-success);
+}
+
+.badge.danger {
+  color: var(--orca-destructive);
+  border-color: var(--orca-destructive);
+}
+
+.badge.ready {
+  color: var(--orca-primary);
+  border-color: var(--orca-primary);
+  background: color-mix(in srgb, var(--orca-primary) 12%, transparent);
+}
+
+.card .desc {
+  margin-top: 6px;
+  color: var(--orca-muted-foreground);
+  font-size: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.card .desc.open {
+  -webkit-line-clamp: unset;
+  cursor: zoom-out;
+}
+
+.deps {
+  margin-top: 6px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.deps .label {
+  font-size: 10.5px;
+  color: var(--orca-muted-foreground);
+}
+
+.card-dots {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--orca-muted-foreground);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.card-dots:hover {
+  color: var(--orca-foreground);
+}
+
+.card-menu {
+  position: absolute;
+  top: 30px;
+  right: 6px;
+  z-index: 20;
+  min-width: 190px;
+  background: var(--orca-popover);
+  color: var(--orca-foreground);
+  border: 1px solid var(--orca-border);
+  border-radius: var(--orca-radius);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.card-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-menu-item:hover {
+  background: var(--orca-muted);
+}
+
+.board-error {
+  margin: 6px 14px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--orca-destructive);
+  border-radius: 6px;
+  color: var(--orca-destructive);
+  font-size: 12px;
+}
+
+.dep {
+  font-size: 10.5px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--orca-border);
+  color: var(--tone-success);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dep.open {
+  color: var(--orca-destructive);
+}
+
+.dep:hover {
+  text-decoration: underline;
+}
+
+.foot {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--orca-muted-foreground);
+  display: flex;
+  gap: 8px;
+}
+
+/* fixed translucent palette for the two tones the theme does not carry */
+:root {
+  --tone-success: #3fb26f;
+  --tone-warning: #d99a2b;
+}

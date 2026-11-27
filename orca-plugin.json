@@ -1,0 +1,74 @@
+{
+  "manifestVersion": 2,
+  "id": "bmad-tickets-viewer",
+  "name": "BMAD Tickets Viewer",
+  "version": "0.3.1",
+  "description": "Read-only viewer for BMAD tickets (initiatives, epics, stories) in the workspace's _bmad-output: a sidebar tree, a kanban board in an editor tab, live updates, dependency blocking and BMAD skill launch.",
+  "author": { "name": "ivanscm" },
+  "license": "MIT",
+  "repository": "https://github.com/ivanscm/bmad-tickets-viewer",
+  "icon": "assets/icon.png",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker/main.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "bmad-tickets",
+        "title": "BMAD Tickets",
+        "icon": "layers",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "bmad-board",
+        "title": "BMAD Board",
+        "entry": "editor/index.html",
+        "filenames": ["tickets.toml"],
+        "priority": "option"
+      }
+    ],
+    "statusBarItems": [
+      { "id": "bmad-status" }
+    ],
+    "events": [
+      { "on": "workspace.changed" }
+    ],
+    "settings": [
+      {
+        "key": "outputFolder",
+        "title": "BMAD output folder",
+        "type": "string",
+        "default": "_bmad-output",
+        "description": "Workspace-relative folder holding the tickets.toml files. Left at the default, the plugin falls back to core.output_folder from _bmad/custom/config.user.toml when that file exists."
+      },
+      {
+        "key": "language",
+        "title": "Panel language",
+        "type": "string",
+        "enum": ["auto", "en", "ru"],
+        "enumLabels": ["Auto (follow Orca)", "English", "Русский"],
+        "default": "auto"
+      },
+      {
+        "key": "agent",
+        "title": "Agent CLI override",
+        "type": "string",
+        "default": "",
+        "description": "Agent kind to launch skills with (claude, opencode, zcode, codex, …). Left empty, the plugin uses the agent picked in the panel, or the first installed agent CLI found on PATH."
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "agent:launch" },
+    { "kind": "storage:own" },
+    { "kind": "settings:own" }
+  ]
+}

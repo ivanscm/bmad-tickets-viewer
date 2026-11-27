@@ -1,0 +1,23 @@
+# tickets.toml — the planned entries of epic-pricing-rules, in build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Pricing contract"
+description = "Stands up the one pricing function cart and payment call."
+verify = "A cart with two lines totals their prices."
+covers = ["P1"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Tax line on the total"
+description = "Adds the tax line under the total."
+verify = "The tax line shows the configured rate."
+covers = ["P1"]
+after = [1]
+hitl = false
+risk = "low"

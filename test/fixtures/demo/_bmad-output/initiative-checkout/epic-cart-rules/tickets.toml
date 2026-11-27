@@ -1,0 +1,34 @@
+# tickets.toml — the planned entries of epic-cart-rules, in build order.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Cart service scaffold"
+description = "Stands up the cart service with one add-item path through UI, API, and store."
+verify = "A shopper adds one item on the deployed site and sees it in the cart."
+covers = ["C1"]
+after = ["1.1"]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Apply and refuse discount codes"
+description = "Adds code validation to the pricing call and shows the refusal reason."
+verify = "A valid code lowers the total; an expired one is refused with its reason."
+covers = ["C1"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "spike"
+title = "Discount engine latency probe"
+description = "Measures the discount engine's latency on a production-shaped cart."
+verify = "A report with p50/p95 latency and a recommendation lands in the epic's Notes."
+covers = ["C1"]
+after = ["epic-pricing-rules"]
+hitl = true
+risk = "low"
