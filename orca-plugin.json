@@ -8,6 +8,11 @@
   "license": "MIT",
   "repository": "https://github.com/ivanscm/bmad-tickets-viewer",
   "icon": "assets/icon.png",
+  "cover": { "path": "assets/cover.png", "alt": "BMAD Board: kanban of a BMAD initiative with state columns and dependency chips" },
+  "screenshots": [
+    { "path": "docs/screenshots/board.png", "alt": "BMAD Board kanban with ticket cards, state badges and dependency chips" },
+    { "path": "docs/screenshots/sidebar.png", "alt": "Sidebar tree of BMAD initiatives, epics and tickets with state icons" }
+  ],
   "engines": {
     "orca": ">=1.4.248"
   },
