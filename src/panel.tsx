@@ -4,8 +4,12 @@
 import {
   Callout,
   EmptyState,
+  List,
+  ListItem,
   Spinner,
   Stack,
+  Tab,
+  Tabs,
   Text,
   env,
   plugin,
@@ -13,12 +17,13 @@ import {
   set,
   settings,
   storage,
+  type IconName,
   type OrcaNode,
   type PanelContext
 } from 'orca'
-import type { Snapshot, Warning } from './protocol'
+import type { ArtifactKind, ArtifactView, Snapshot, Warning } from './protocol'
 import { resolveLang, strings } from './i18n'
-import { refresh } from './panel/api'
+import { openDoc, refresh } from './panel/api'
 import { Header } from './panel/Header'
 import { TreeView } from './panel/TreeView'
 import { lang, loadError, selected, snapshot } from './panel/state'
@@ -56,12 +61,52 @@ export default function Panel(): OrcaNode {
       <Header snapshot={snap} />
       {snap.warning ? <WarningCallout warning={snap.warning} /> : null}
       {snap.problems.length > 0 ? <ProblemsCallout snapshot={snap} /> : null}
-      {snap.tree ? (
-        <TreeView tree={snap.tree} />
-      ) : (
-        <EmptyState title={t.noTickets} description={t.noTicketsHint} icon="folder" />
-      )}
+      <Tabs label={t.tree} defaultValue="tickets">
+        <Tab value="tickets" label={t.tabTickets} icon="layers">
+          {snap.tree ? (
+            <TreeView tree={snap.tree} />
+          ) : (
+            <EmptyState title={t.noTickets} description={t.noTicketsHint} icon="folder" />
+          )}
+        </Tab>
+        <Tab value="artifacts" label={t.tabArtifacts} icon="file-text">
+          <ArtifactsList artifacts={snap.artifacts} />
+        </Tab>
+      </Tabs>
     </Stack>
+  )
+}
+
+const ARTIFACT_ICON: Record<ArtifactKind, IconName> = {
+  initiative: 'star',
+  epic: 'layers',
+  brief: 'file-text',
+  prd: 'book',
+  architecture: 'blocks',
+  ux: 'lightbulb',
+  research: 'search',
+  other: 'file'
+}
+
+function ArtifactsList(props: { artifacts: ArtifactView[] }): OrcaNode {
+  const t = strings(read(lang))
+  // `?? []`: an older cached snapshot may predate the field.
+  const artifacts = props.artifacts ?? []
+  if (artifacts.length === 0) {
+    return <EmptyState title={t.noArtifacts} description={t.noArtifactsHint} icon="folder" />
+  }
+  return (
+    <List label={t.tabArtifacts}>
+      {artifacts.map((artifact) => (
+        <ListItem
+          key={artifact.path}
+          title={artifact.title}
+          description={`${t.artifactKinds[artifact.kind]} · ${t.artifactStatus[artifact.status]}`}
+          icon={ARTIFACT_ICON[artifact.kind]}
+          onPress={() => void openDoc(artifact.path)}
+        />
+      ))}
+    </List>
   )
 }
 

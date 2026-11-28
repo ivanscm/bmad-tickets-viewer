@@ -1,7 +1,15 @@
 // The BMAD Board: the custom editor Orca offers beside Source for any tickets.toml.
 // Read-only by construction — it never calls doc.change; everything it shows comes from the
 // worker (board.match + tree.get), and navigation goes back through ticket.open/board.open.
-import { STATE_GLYPH, TICKET_STATES, type Snapshot, type TicketState, type TicketType, type TicketView } from '../src/protocol'
+import {
+  STATE_GLYPH,
+  TICKET_STATES,
+  type Snapshot,
+  type StateCounts,
+  type TicketState,
+  type TicketType,
+  type TicketView
+} from '../src/protocol'
 import { resolveLang, strings, type Strings } from '../src/i18n'
 import { roleForState, skillForRole, ticketSkills, type DiscoveredSkill } from '../src/skills'
 import type { OrcaFrameApi } from './orca-frame'
@@ -158,27 +166,90 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
+/** Ribbon order: finished work first, the dropped tail last. */
+const RIBBON_ORDER: readonly TicketState[] = ['done', 'review', 'in-progress', 'planned', 'backlog', 'dropped']
+
+/** The state's ticket refs, up to ten, for a segment/legend tooltip. */
+function stateTooltip(state: TicketState, tickets: TicketView[], t: Strings): string {
+  const refs = tickets.filter((ticket) => ticket.state === state).map((ticket) => ticket.ref)
+  const shown = refs.slice(0, 10).join(', ')
+  const more = refs.length > 10 ? ` +${refs.length - 10}` : ''
+  return `${t.states[state]}: ${shown}${more}`
+}
+
+function buildRibbon(counts: StateCounts, tickets: TicketView[], t: Strings): HTMLElement {
+  const total = RIBBON_ORDER.reduce((sum, state) => sum + (counts[state] ?? 0), 0)
+  const ribbon = el('div', {
+    class: 'ribbon',
+    role: 'img',
+    'aria-label': RIBBON_ORDER.filter((state) => (counts[state] ?? 0) > 0)
+      .map((state) => `${counts[state]} ${t.states[state]}`)
+      .join(', ')
+  })
+  for (const state of RIBBON_ORDER) {
+    const n = counts[state] ?? 0
+    if (n === 0) continue
+    ribbon.append(
+      el('div', {
+        class: `ribbon-seg state-${state}`,
+        title: stateTooltip(state, tickets, t),
+        style: `width:${((n / total) * 100).toFixed(2)}%`
+      })
+    )
+  }
+  return ribbon
+}
+
+function buildLegend(counts: StateCounts, tickets: TicketView[], t: Strings): HTMLElement {
+  const legend = el('div', { class: 'legend' })
+  for (const state of RIBBON_ORDER) {
+    const n = counts[state] ?? 0
+    if (n === 0) continue
+    legend.append(
+      el('span', { class: 'legend-item', title: stateTooltip(state, tickets, t) },
+        el('span', { class: `legend-dot state-${state}` }),
+        el('span', {}, `${n} ${t.states[state]}`)
+      )
+    )
+  }
+  return legend
+}
+
+/** «5m» / «5 мин» — the board redraws on every change, so no self-updating clock is needed. */
+function fmtAgo(iso: string, t: Strings): string {
+  const ms = Date.now() - Date.parse(iso)
+  if (!(ms >= 0)) return t.justNow
+  const mins = Math.floor(ms / 60000)
+  if (mins < 1) return t.justNow
+  if (mins < 60) return `${mins}${t.agoUnits.m}`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}${t.agoUnits.h}`
+  return `${Math.floor(hours / 24)}${t.agoUnits.d}`
+}
+
 function buildBoard(snapshot: Snapshot): DocumentFragment {
   const t = strings(lang)
   const frag = document.createDocumentFragment()
   const tree = snapshot.tree!
   const live = tree.epics.reduce((sum, epic) => sum + epic.total, 0)
   const done = tree.epics.reduce((sum, epic) => sum + epic.done, 0)
+  const allTickets = [...tree.epics.flatMap((epic) => epic.tickets), ...tree.backlog]
 
   const header = el('div', { class: 'head' },
     el('div', { class: 'head-row' },
       el('h1', {}, tree.initiative.title),
-      el('div', { class: 'progress', title: `${done}/${live} ${t.done}` },
-        el('i', { style: `width:${live > 0 ? Math.round((done / live) * 100) : 0}%` })),
-      el('span', { class: 'chip' }, `${done}/${live} ${t.done}`)
+      el('span', {
+        class: 'updated',
+        title: new Date(snapshot.generatedAt).toLocaleString()
+      }, `${t.updated}: ${fmtAgo(snapshot.generatedAt, t)}`)
     )
   )
-  const counts = el('div', { class: 'counts' })
-  for (const state of TICKET_STATES) {
-    const n = tree.initiative.counts[state] ?? 0
-    if (n > 0) counts.append(el('span', { class: `chip state-${state}` }, `${n} ${t.states[state]}`))
+  if (live > 0) {
+    header.append(
+      buildRibbon(tree.initiative.counts, allTickets, t),
+      buildLegend(tree.initiative.counts, allTickets, t)
+    )
   }
-  header.append(counts)
   if (snapshot.problems.length > 0) {
     const details = el('details', { class: 'problems' })
     details.append(el('summary', {}, `${t.problems} (${snapshot.problems.length})`))
@@ -339,9 +410,23 @@ async function launchBoardSkill(skill: string, key: string): Promise<void> {
 
 function buildCard(ticket: TicketView): HTMLElement {
   const t = strings(lang)
-  const card = el('article', { class: `card${ticket.blocked ? ' blocked' : ''}${ticket.state === 'dropped' ? ' dropped' : ''}`, 'data-key': ticket.key })
+  const card = el(
+    'article',
+    {
+      class: `card${ticket.blocked ? ' blocked' : ''}${ticket.state === 'done' ? ' done' : ''}${
+        ticket.state === 'dropped' ? ' dropped' : ''
+      }`,
+      'data-key': ticket.key,
+      tabindex: '0'
+    }
+  )
   card.addEventListener('click', (event) => {
     if ((event.target as HTMLElement).closest('.dep, .desc')) return
+    void openTicket(ticket.key)
+  })
+  card.addEventListener('keydown', (event) => {
+    if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return
+    event.preventDefault()
     void openTicket(ticket.key)
   })
 

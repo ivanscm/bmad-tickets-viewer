@@ -1,6 +1,8 @@
 /* BMAD Board — the editor-tab kanban. Styling rides Orca's theme tokens; the frame shell
-   updates --orca-* in place on theme switches. State tones have no theme token for
-   success/warning, so those two use fixed, translucent palettes that read on both schemes. */
+   updates --orca-* in place on theme switches. One tone per state, used the same way everywhere
+   (ribbon, legend, badges): theme tokens where the theme carries them, fixed values only for
+   the two tones it does not (success/warning). Colored text on those fixed tones mixes the tone
+   into the foreground, so it stays readable on both color schemes. */
 
 * {
   box-sizing: border-box;
@@ -18,6 +20,12 @@ body {
   font-family: var(--orca-font-sans);
   font-size: 13px;
   line-height: 1.45;
+}
+
+/* fixed palette for the two tones the theme does not carry */
+:root {
+  --tone-success: #3fb26f;
+  --tone-warning: #d99a2b;
 }
 
 #root {
@@ -68,26 +76,94 @@ body {
   text-overflow: ellipsis;
 }
 
-.progress {
-  width: 180px;
+.updated {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--orca-muted-foreground);
+  white-space: nowrap;
+}
+
+/* the status ribbon: one segment per non-empty state, GitHub language-bar style */
+.ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.ribbon {
+  flex: 1 1 auto;
   height: 6px;
   border-radius: 999px;
   background: var(--orca-muted);
   overflow: hidden;
-  flex: 0 0 auto;
+  display: flex;
 }
 
-.progress i {
-  display: block;
+.ribbon-seg {
   height: 100%;
-  border-radius: 999px;
+  min-width: 2px;
+}
+
+.ribbon-seg + .ribbon-seg {
+  margin-left: 2px;
+}
+
+.ribbon-seg.state-done,
+.legend-dot.state-done {
+  background: var(--tone-success);
+}
+
+.ribbon-seg.state-review,
+.legend-dot.state-review {
+  background: var(--tone-warning);
+}
+
+.ribbon-seg.state-in-progress,
+.legend-dot.state-in-progress {
   background: var(--orca-primary);
 }
 
-.counts {
+.ribbon-seg.state-planned,
+.legend-dot.state-planned {
+  background: var(--orca-primary);
+  opacity: 0.45;
+}
+
+.ribbon-seg.state-backlog,
+.legend-dot.state-backlog {
+  background: var(--orca-muted-foreground);
+  opacity: 0.35;
+}
+
+.ribbon-seg.state-dropped,
+.legend-dot.state-dropped {
+  background: var(--orca-muted-foreground);
+  opacity: 0.22;
+}
+
+/* the legend under the ribbon replaces the old state chips */
+.legend {
   display: flex;
-  gap: 6px;
+  gap: 4px 14px;
   flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--orca-muted-foreground);
+  cursor: default;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
 }
 
 .chip {
@@ -99,27 +175,12 @@ body {
   white-space: nowrap;
 }
 
-.chip.state-in-progress {
-  color: var(--orca-primary);
-  border-color: var(--orca-primary);
-}
-
-.chip.state-done {
-  color: var(--tone-success);
-  border-color: var(--tone-success);
-}
-
-.chip.state-review {
-  color: var(--tone-warning);
-  border-color: var(--tone-warning);
-}
-
 .problems {
   margin: 6px 0 8px;
   padding: 6px 10px;
   border: 1px solid var(--tone-warning);
   border-radius: 6px;
-  color: var(--tone-warning);
+  color: color-mix(in srgb, var(--tone-warning) 55%, var(--orca-foreground));
   font-size: 12px;
 }
 
@@ -197,11 +258,12 @@ body {
 }
 
 .col > h2 {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   margin: 0 0 2px;
   color: var(--orca-muted-foreground);
-  text-transform: none;
   position: sticky;
   top: -8px;
   margin: -2px -4px 4px;
@@ -217,9 +279,18 @@ body {
   position: relative;
   background: var(--orca-card);
   border: 1px solid var(--orca-border);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 8px;
   cursor: pointer;
+}
+
+.card:hover:not(.blocked) {
+  border-color: var(--orca-primary);
+}
+
+.card:focus-visible {
+  outline: 1px solid var(--orca-primary);
+  outline-offset: 1px;
 }
 
 .card.blocked {
@@ -228,6 +299,11 @@ body {
 
 .card.dropped {
   opacity: 0.55;
+}
+
+/* done work steps back, like review-gone dimming: title mixes into the muted foreground */
+.card.done .title {
+  color: color-mix(in srgb, var(--orca-foreground) 55%, var(--orca-muted-foreground));
 }
 
 .card.flash {
@@ -270,13 +346,14 @@ body {
   border-color: var(--orca-primary);
 }
 
+/* the fixed tones mix into the foreground for text: raw amber/green reads poorly on light themes */
 .badge.state-review {
-  color: var(--tone-warning);
+  color: color-mix(in srgb, var(--tone-warning) 45%, var(--orca-foreground));
   border-color: var(--tone-warning);
 }
 
 .badge.state-done {
-  color: var(--tone-success);
+  color: color-mix(in srgb, var(--tone-success) 45%, var(--orca-foreground));
   border-color: var(--tone-success);
 }
 
@@ -384,7 +461,7 @@ body {
   padding: 0 7px;
   border-radius: 999px;
   border: 1px solid var(--orca-border);
-  color: var(--tone-success);
+  color: color-mix(in srgb, var(--tone-success) 45%, var(--orca-foreground));
   background: none;
   font-family: inherit;
   cursor: pointer;
@@ -404,10 +481,4 @@ body {
   color: var(--orca-muted-foreground);
   display: flex;
   gap: 8px;
-}
-
-/* fixed translucent palette for the two tones the theme does not carry */
-:root {
-  --tone-success: #3fb26f;
-  --tone-warning: #d99a2b;
 }

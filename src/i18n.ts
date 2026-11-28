@@ -2,7 +2,7 @@
 // English by default, Russian included, more languages drop in as new entries.
 // Status words are localized for display; the BMAD files themselves keep English statuses.
 
-import type { TicketState, TicketType } from './protocol'
+import type { ArtifactKind, TicketState, TicketType } from './protocol'
 
 export type Lang = 'en' | 'ru'
 
@@ -10,6 +10,8 @@ export type Strings = {
   states: Record<TicketState, string>
   types: Record<TicketType, string>
   risks: Record<'low' | 'medium' | 'high', string>
+  artifactKinds: Record<ArtifactKind, string>
+  artifactStatus: Record<'complete' | 'in-progress', string>
   initiatives: string
   tree: string
   problems: string
@@ -51,6 +53,14 @@ export type Strings = {
   depOpen: string
   depClosed: string
   epic: string
+  tabTickets: string
+  tabArtifacts: string
+  progressLabel: string
+  noArtifacts: string
+  noArtifactsHint: string
+  updated: string
+  justNow: string
+  agoUnits: { m: string; h: string; d: string }
 }
 
 const EN: Strings = {
@@ -71,6 +81,20 @@ const EN: Strings = {
     low: 'low',
     medium: 'medium',
     high: 'high'
+  },
+  artifactKinds: {
+    initiative: 'initiative',
+    epic: 'epic',
+    brief: 'brief',
+    prd: 'PRD',
+    architecture: 'architecture',
+    ux: 'UX',
+    research: 'research',
+    other: 'doc'
+  },
+  artifactStatus: {
+    complete: 'complete',
+    'in-progress': 'in progress'
   },
   initiatives: 'Initiative',
   tree: 'Tree',
@@ -114,7 +138,16 @@ const EN: Strings = {
   deps: 'deps:',
   depOpen: 'still open',
   depClosed: 'closed',
-  epic: 'Epic'
+  epic: 'Epic',
+  tabTickets: 'Tickets',
+  tabArtifacts: 'Artifacts',
+  progressLabel: 'Progress',
+  noArtifacts: 'No BMAD artifacts',
+  noArtifactsHint:
+    'Planning docs — PRD, brief, architecture, UX, research — appear here once the BMAD output folder has them.',
+  updated: 'Updated',
+  justNow: 'just now',
+  agoUnits: { m: 'm', h: 'h', d: 'd' }
 }
 
 const RU: Strings = {
@@ -135,6 +168,20 @@ const RU: Strings = {
     low: 'низкий',
     medium: 'средний',
     high: 'высокий'
+  },
+  artifactKinds: {
+    initiative: 'инициатива',
+    epic: 'эпик',
+    brief: 'бриф',
+    prd: 'PRD',
+    architecture: 'архитектура',
+    ux: 'UX',
+    research: 'исследование',
+    other: 'документ'
+  },
+  artifactStatus: {
+    complete: 'завершён',
+    'in-progress': 'в работе'
   },
   initiatives: 'Инициатива',
   tree: 'Дерево',
@@ -178,7 +225,16 @@ const RU: Strings = {
   deps: 'зависимости:',
   depOpen: 'ещё открыта',
   depClosed: 'закрыта',
-  epic: 'Эпик'
+  epic: 'Эпик',
+  tabTickets: 'Тикеты',
+  tabArtifacts: 'Артефакты',
+  progressLabel: 'Прогресс',
+  noArtifacts: 'Артефакты BMAD не найдены',
+  noArtifactsHint:
+    'Документы планирования — PRD, бриф, архитектура, UX, исследование — появятся здесь, когда окажутся в папке BMAD output.',
+  updated: 'Обновлено',
+  justNow: 'только что',
+  agoUnits: { m: 'мин', h: 'ч', d: 'д' }
 }
 
 const TABLES: Record<Lang, Strings> = { en: EN, ru: RU }

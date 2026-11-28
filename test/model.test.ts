@@ -317,3 +317,44 @@ test('500 tickets scan and snapshot well under the 300ms budget', () => {
   assert.equal(snapshot.tree.epics.length, 5)
   assert.ok(elapsed < 300, `scan+snapshot took ${elapsed.toFixed(1)}ms, budget is 300ms`)
 })
+
+test('artifacts list container docs and planning docs, not tickets', () => {
+  const files: Record<string, string> = {}
+  files['_bmad-output/init-a/init-a.md'] = '---\ntype: initiative\ntitle: "A"\n---\n# A'
+  files['_bmad-output/init-a/tickets.toml'] = '[[epic]]\nid = 1\nslug = "epic-one"\ntitle = "One"\n'
+  files['_bmad-output/init-a/epic-one/epic-one.md'] = '---\ntype: epic\ntitle: "One"\nstatus: done\n---\n# One'
+  files['_bmad-output/init-a/epic-one/tickets.toml'] = '[[entry]]\nid = 1\ntype = "story"\ntitle = "Base"\n'
+  files['_bmad-output/init-a/epic-one/story-base.md'] = '# leaf ticket'
+  files['_bmad-output/init-a/epic-one/story-base-plan.md'] = '---\nticket: 1\nstatus: in-review\n---\n# plan'
+  files['_bmad-output/init-a/prd-checkout.md'] = '---\ntitle: "Checkout PRD"\nstatus: approved\n---\n# PRD'
+  files['_bmad-output/notes.md'] = '# misc'
+  const scanned = scanAll(memFs(files), '_bmad-output')
+  assert.deepEqual(
+    scanned.artifacts.map((a) => [a.kind, a.title, a.status]),
+    [
+      ['initiative', 'A', 'in-progress'],
+      ['prd', 'Checkout PRD', 'complete'],
+      ['epic', 'One', 'complete'],
+      ['other', 'notes', 'in-progress']
+    ]
+  )
+})
+
+test('an empty output folder yields no artifacts', () => {
+  const scanned = scanAll(memFs({ 'other/file.txt': 'x' }), '_bmad-output')
+  assert.deepEqual(scanned.artifacts, [])
+})
+
+test('the snapshot carries the scanned artifacts with their output-relative paths', () => {
+  const files: Record<string, string> = {}
+  files['_bmad-output/init-a/init-a.md'] = '---\ntype: initiative\ntitle: "A"\n---\n# A'
+  files['_bmad-output/architecture-notes.md'] = '---\nstatus: done\n---\n# arch'
+  const snap = snapshotFor(scanAll(memFs(files), '_bmad-output'), undefined, 'now', null)
+  assert.deepEqual(
+    snap.artifacts.map((a) => [a.path, a.kind, a.status]),
+    [
+      ['init-a/init-a.md', 'initiative', 'in-progress'],
+      ['architecture-notes.md', 'architecture', 'complete']
+    ]
+  )
+})

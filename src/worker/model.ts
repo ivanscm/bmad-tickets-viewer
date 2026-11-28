@@ -8,6 +8,8 @@
 import { parse as parseToml, type TomlTable, type TomlValue } from '../vendor/smol-toml.mjs'
 import {
   TICKET_STATES,
+  type ArtifactKind,
+  type ArtifactView,
   type BoardMatch,
   type DepView,
   type EpicView,
@@ -631,6 +633,7 @@ export type Scanned = {
   initiatives: InitiativeModel[]
   backlog: RawRow[]
   problems: Problem[]
+  artifacts: ArtifactView[]
 }
 
 /** Walks the output folder: every initiative plus the shared backlog of standalone tickets. */
@@ -639,7 +642,7 @@ export function scanAll(fs: MiniFs, outputPath: string): Scanned {
   const initiatives: InitiativeModel[] = []
   let backlog: RawRow[] = []
   if (!fs.listFiles(outputPath).length && !fs.listDirs(outputPath).length) {
-    return { initiatives, backlog, problems }
+    return { initiatives, backlog, problems, artifacts: [] }
   }
   for (const name of fs.listDirs(outputPath).sort()) {
     const path = `${outputPath}/${name}`
@@ -653,7 +656,69 @@ export function scanAll(fs: MiniFs, outputPath: string): Scanned {
     }
   }
   resolveAll(initiatives, problems)
-  return { initiatives, backlog, problems }
+  const artifacts = scanArtifacts(fs, outputPath, initiatives)
+  return { initiatives, backlog, problems, artifacts }
+}
+
+// ---------------------------------------------------------------- artifacts (planning docs, not tickets)
+
+/** Doc-name patterns -> kind; the first match wins. Containers are matched by their models, not here. */
+const ARTIFACT_RULES: readonly (readonly [ArtifactKind, RegExp])[] = [
+  ['brief', /(^|[-_.])brief([-_.]|$)/i],
+  ['prd', /(^|[-_.])(prd|requirements)([-_.]|$)/i],
+  ['architecture', /(^|[-_.])(architecture|arch|solution)([-_.]|$)/i],
+  ['ux', /(^|[-_.])(ux|ui|design)([-_.]|$)/i],
+  ['research', /(^|[-_.])(research|discovery)([-_.]|$)/i]
+]
+
+/** The panel groups by kind in this order. */
+const ARTIFACT_ORDER: readonly ArtifactKind[] = ['initiative', 'brief', 'prd', 'architecture', 'ux', 'research', 'epic', 'other']
+
+function walkMarkdown(fs: MiniFs, dir: string, out: string[]): void {
+  for (const name of fs.listFiles(dir)) if (name.toLowerCase().endsWith('.md')) out.push(`${dir}/${name}`)
+  for (const sub of fs.listDirs(dir)) walkMarkdown(fs, `${dir}/${sub}`, out)
+}
+
+function artifactStatus(fm: Record<string, TomlValue> | null): 'complete' | 'in-progress' {
+  const status = str(fm?.status).toLowerCase()
+  return status === 'done' || status === 'approved' || status === 'complete' ? 'complete' : 'in-progress'
+}
+
+/**
+ * Every planning doc in the output folder: the initiative/epic container docs (from the scanned
+ * models, so titles are exact) plus docs matching the name patterns. Tickets — leaf files and
+ * their plans — are not artifacts. Paths are output-folder-relative, the `doc.open` key.
+ */
+export function scanArtifacts(fs: MiniFs, outputPath: string, initiatives: InitiativeModel[]): ArtifactView[] {
+  const containers = new Map<string, { kind: ArtifactKind; title: string }>()
+  for (const model of initiatives) {
+    containers.set(`${outputPath}/${model.slug}/${model.slug}.md`, { kind: 'initiative', title: model.title })
+    for (const epic of model.epics) {
+      containers.set(`${epic.folder}/${epic.slug}.md`, { kind: 'epic', title: epic.title || epic.slug })
+    }
+  }
+  const files: string[] = []
+  walkMarkdown(fs, outputPath, files)
+  const artifacts: ArtifactView[] = []
+  for (const path of files.sort()) {
+    const stem = path.slice(path.lastIndexOf('/') + 1, -'.md'.length)
+    if (LEAF_NAME_RE.test(`${stem}.md`) || stem.endsWith('-plan')) continue
+    const text = fs.readFile(path)
+    // Lenient mode: an artifact with unusual frontmatter still lists, without problems.
+    const fm = text === null ? null : parseFrontmatter(text, true, path, [])
+    const known = containers.get(path)
+    artifacts.push({
+      path: path.slice(outputPath.length + 1),
+      kind: known?.kind ?? ARTIFACT_RULES.find(([, re]) => re.test(stem))?.[0] ?? 'other',
+      title: known?.title || str(fm?.title) || stem.replace(/[-_]+/g, ' ').trim(),
+      status: artifactStatus(fm)
+    })
+  }
+  return artifacts.sort(
+    (a, b) =>
+      ARTIFACT_ORDER.indexOf(a.kind) - ARTIFACT_ORDER.indexOf(b.kind) ||
+      a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
+  )
 }
 
 // ---------------------------------------------------------------- resolving `after` (tickets.py semantics)
@@ -988,6 +1053,7 @@ export function snapshotFor(
     initiatives,
     activeInitiative: fallback,
     totals: workspaceTotals(scanned),
-    tree
+    tree,
+    artifacts: scanned.artifacts
   }
 }

@@ -85,7 +85,8 @@ test('an empty workspace renders the placeholder', async () => {
         initiatives: [],
         activeInitiative: null,
         totals: { open: 0, blocked: 0 },
-        tree: null
+        tree: null,
+        artifacts: []
       }
     }
   })

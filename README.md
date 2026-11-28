@@ -35,6 +35,9 @@ folder** setting; at the default it falls back to `core.output_folder` from
 - `*-plan.md` frontmatter (`ticket`, `status`, `assignee`, `blocked_at`, `blocked_reason`) —
   where a leaf's status actually lives; a leaf file's own `status` counts only when no plan
   exists; container statuses come from `<name>.md` frontmatter.
+- Planning docs (`<initiative>.md`, `<epic>.md` containers and PRD/brief/architecture/UX/
+  research docs by their names) — the **Artifacts** tab lists them with a completion badge;
+  clicking one opens the file. Tickets (leaf files and plans) are not artifacts.
 - States: `planned` (no file, no plan) → `backlog` (draft/ready-for-dev/none) →
   `in-progress` (in-progress/blocked) → `review` (in-review/built) → `done` / `dropped`.
 - Blocking: an entry dependency is closed by state `done` **or** `review`; an epic gate
@@ -51,7 +54,9 @@ the tab. The Board is a wide, read-only kanban for the initiative that file belo
 - columns by state (`planned → dropped`), wide cards with the epic tag, full description
   (click to expand), assignee/risk, and `after` dependencies — each dependency is a colored
   chip with a tooltip; clicking one scrolls the board to that ticket (or opens its file);
-- a header with progress, state counts and the problems list;
+- a header with a **status ribbon** (a segmented done/review/in-progress/backlog bar, one
+  segment per non-empty state, with a legend and per-state tooltips), an «Updated N ago»
+  stamp and the problems list;
 - a toolbar: epic filter, type filter, title search and «Hide done/dropped»;
 - a **⋮ menu** on every card with the ticket-scoped BMAD skills (the state-mapped one is
   preselected with ▶); launching opens an agent terminal with the ticket's context —
@@ -61,7 +66,9 @@ the tab. The Board is a wide, read-only kanban for the initiative that file belo
   the worker also writes a revision into plugin storage that the board polls, so a board tab
   that missed an event still catches up within ~2s.
 
-The sidebar keeps the tree (state icons, ready/blocked marks) and an **Open board** button.
+The sidebar keeps the tree (state icons, ready/blocked marks), a progress bar and an
+**Open board** button — over two tabs:
+**Tickets** (the tree) and **Artifacts** (the planning docs with completion badges).
 
 ## BMAD skill launch
 

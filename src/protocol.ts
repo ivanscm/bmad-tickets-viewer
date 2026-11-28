@@ -104,6 +104,26 @@ export type InitiativeSummary = {
 
 export type Problem = { where: string; message: string }
 
+/** The planning docs the artifacts tab lists; tickets themselves are not artifacts. */
+export type ArtifactKind =
+  | 'initiative'
+  | 'epic'
+  | 'brief'
+  | 'prd'
+  | 'architecture'
+  | 'ux'
+  | 'research'
+  | 'other'
+
+export type ArtifactView = {
+  /** Output-folder-relative path (`initiative-x/initiative-x.md`), the `doc.open` key. */
+  path: string
+  kind: ArtifactKind
+  /** The frontmatter `title`, else the humanized file stem. */
+  title: string
+  status: 'complete' | 'in-progress'
+}
+
 /** Why the worker could not scan: the panel renders these localized. */
 export type WarningCode = 'no-workspace' | 'unresolved-workspace' | 'remote-host' | 'wsl'
 
@@ -120,6 +140,8 @@ export type Snapshot = {
   /** Workspace-wide counts over every initiative plus the backlog. */
   totals: { open: number; blocked: number }
   tree: { initiative: InitiativeSummary; epics: EpicView[]; backlog: TicketView[] } | null
+  /** Planning docs across the workspace, sorted by kind then title. */
+  artifacts: ArtifactView[]
 }
 
 export type BoardMatch = {
@@ -140,6 +162,8 @@ declare module 'orca' {
     'board.open': { input: { initiative?: string }; output: { opened: boolean } }
     /** Opens a ticket's file (leaf .md, plan, or its breakdown) in an editor tab. */
     'ticket.open': { input: { key: string; initiative?: string }; output: { opened: boolean } }
+    /** Opens a scanned artifact doc by its output-folder-relative path (whitelisted, no traversal). */
+    'doc.open': { input: { path: string }; output: { opened: boolean } }
     /** The BMAD skills installed on this machine (worker scan of the agents' skill folders). */
     'skills.list': { output: { skills: DiscoveredSkill[] } }
     /** Agent kinds whose CLI exists on this machine. */

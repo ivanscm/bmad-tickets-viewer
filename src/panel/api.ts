@@ -26,3 +26,8 @@ export async function openBoard(initiative?: string): Promise<void> {
 export async function openTicket(key: string, initiative?: string): Promise<void> {
   await plugin.request('ticket.open', { key, initiative: initiative || undefined })
 }
+
+/** Opens a scanned artifact doc (output-folder-relative path) in an editor tab. */
+export async function openDoc(path: string): Promise<void> {
+  await plugin.request('doc.open', { path })
+}

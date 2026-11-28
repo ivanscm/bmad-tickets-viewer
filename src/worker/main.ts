@@ -54,7 +54,7 @@ export default function activate(app: OrcaWorkerApi): void {
   })
   orca.panels.handle('board.match', async (input) => {
     if (!cache || Date.now() - cache.scannedAt > STALE_MS) await rescan()
-    return matchBoard(cache?.scanned ?? { initiatives: [], backlog: [], problems: [] }, input?.text ?? '')
+    return matchBoard(cache?.scanned ?? { initiatives: [], backlog: [], problems: [], artifacts: [] }, input?.text ?? '')
   })
   orca.panels.handle('board.open', async (input) => {
     if (!cache || Date.now() - cache.scannedAt > STALE_MS) await rescan()
@@ -63,6 +63,10 @@ export default function activate(app: OrcaWorkerApi): void {
   orca.panels.handle('ticket.open', async (input) => {
     if (!cache || Date.now() - cache.scannedAt > STALE_MS) await rescan()
     return openPath(ticketFile(input?.key, input?.initiative))
+  })
+  orca.panels.handle('doc.open', async (input) => {
+    if (!cache || Date.now() - cache.scannedAt > STALE_MS) await rescan()
+    return openPath(docFile(input?.path))
   })
   orca.panels.handle('skills.list', async () => {
     if (!cache || Date.now() - cache.scannedAt > STALE_MS) await rescan()
@@ -106,7 +110,7 @@ async function doScan(): Promise<void> {
     const { path, workspaceId, warningCode, warningDetail } = await resolveWorkspacePath(orca)
     if (epoch !== scanEpoch) return
     const fs = nodeMiniFs()
-    let scanned: Scanned = { initiatives: [], backlog: [], problems: [] }
+    let scanned: Scanned = { initiatives: [], backlog: [], problems: [], artifacts: [] }
     let outputPath: string | null = null
     let outputRel: string | null = null
     let active: string | null = null
@@ -184,7 +188,8 @@ function snapshot(requested?: string): Snapshot {
       initiatives: [],
       activeInitiative: null,
       totals: { open: 0, blocked: 0 },
-      tree: null
+      tree: null,
+      artifacts: []
     }
   }
   const warning = cache.warningCode
@@ -244,6 +249,19 @@ function ticketFile(key?: string, initiative?: string): string | null {
   if (row.file) return `${cache.outputRel}/${initiativePart}${row.epic}/${row.file}`
   if (row.plan) return `${cache.outputRel}/${initiativePart}${row.epic}/${row.plan}`
   return `${cache.outputRel}/${initiativePart}${row.epic}/tickets.toml`
+}
+
+/**
+ * A scanned artifact's workspace-relative file, resolved through the whitelist instead of path
+ * math: only paths the artifact scan itself produced open, so nothing outside the output folder
+ * is reachable (the `..` guard below is belt and braces on top of that).
+ */
+function docFile(path?: string): string | null {
+  if (!cache || !cache.outputRel || !path) return null
+  const clean = path.replaceAll('\\', '/')
+  if (clean.includes('..') || clean.startsWith('/') || /^[A-Za-z]:/.test(clean)) return null
+  if (!cache.scanned.artifacts.some((artifact) => artifact.path === clean)) return null
+  return `${cache.outputRel}/${clean}`
 }
 
 // ---------------------------------------------------------------- BMAD skills (agent:launch)
